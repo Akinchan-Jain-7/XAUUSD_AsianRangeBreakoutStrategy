@@ -25,7 +25,13 @@ def main():
     mine_s, bench_s = AsianRangeBreakout(), LondonBreakout()
     mine, bench = trades_frame(mine_s.run(m15)), trades_frame(bench_s.run(m15))
     (ROOT / "results").mkdir(exist_ok=True)
-    mine.to_csv(ROOT / "results" / "trades.csv", index=False)
+    out = mine.drop(columns=["day"]).assign(
+        direction=mine["direction"].map({1: "long", -1: "short"}),
+        entry_time=mine["entry_time"].dt.strftime("%Y-%m-%d %H:%M UTC"),
+        exit_time=mine["exit_time"].dt.strftime("%Y-%m-%d %H:%M UTC"))
+    out = out.round({"entry": 2, "stop": 2, "target": 2, "exit": 2, "risk": 2, "pnl": 2, "r": 3})
+    out.rename(columns={"pnl": "pnl_usd_at_0.01_lot", "risk": "risk_usd"}).to_csv(
+        ROOT / "results" / "trades.csv", index=False)
 
     grid = an.settings_grid(mine_s, m15, years)
     loyo = an.leave_one_year_out(grid, years)

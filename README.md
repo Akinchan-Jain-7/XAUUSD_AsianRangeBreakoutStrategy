@@ -3,7 +3,7 @@
 [![tests](https://github.com/Akinchan-Jain-7/XAUUSD_AsianRangeBreakoutStrategy/actions/workflows/tests.yml/badge.svg)](https://github.com/Akinchan-Jain-7/XAUUSD_AsianRangeBreakoutStrategy/actions/workflows/tests.yml)
 ![Python](https://img.shields.io/badge/Python-3.10+-blue) ![TradingView](https://img.shields.io/badge/TradingView-Pine%20Script%20v6-131722)
 
-I have been day-trading gold for about two years. This project turns one of my chart observations into
+I have been day trading for about two years, mostly gold. This project turns one of my chart observations into
 a rule-based strategy, then tests it the way a sceptic would: on two years of real price data, against the
 standard version of the idea, and with checks designed to expose luck.
 
@@ -53,11 +53,20 @@ trade, with realistic costs, and compared it with the textbook way of trading th
 | Winning trades | 54% | 55% |
 | Gross profit ÷ gross loss | **1.54** | 1.43 |
 | Worst losing stretch | 8.4R | 7.7R |
-| Profitable years | **2 of 2** | 2 of 2 |
+| Result by year | +8.2R, then **+31.1R** | +14.9R, then +13.6R |
 | Profitable months | 17 of 24 | – |
+| Trades | 183 | 243 |
 
 *+1R means "won the amount I risked". At 1% risk per trade, +39R is roughly +39% on the account over two
-years.*
+years.* Data: Exness MetaTrader 5, XAUUSD 15-minute candles, 1 Dec 2024 – 13 Nov 2026. Every trade is
+listed in [`results/trades.csv`](results/trades.csv); all numbers are in [`results/summary.md`](results/summary.md).
+
+**The same rules on TradingView.** My Pine Script version on TradingView's Strategy Tester (1 Sep – 3 Dec
+2026, the history my plan shows, $10,000 account, 1% risk per trade): 23 trades, 70% winners,
+**+$1,524.78 (+15.25%)**, worst dip $323 (2.9%). Three months is a short, favourable window, so the
+two-year test above is the real evidence.
+
+<p align="center"><img src="figures/tradingview/strategy_tester_sep-dec_2026.jpg" width="880" alt="TradingView Strategy Tester: +1,524.78 USD, 23 trades, profit factor 3.36"></p>
 
 ---
 

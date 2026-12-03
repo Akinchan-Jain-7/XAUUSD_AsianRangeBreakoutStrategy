@@ -1,4 +1,10 @@
 //@version=6
+// Gold Asian Range Breakout + 4H Bias — XAUUSD, 15-minute chart
+// 1. Asian range: high/low from 00:00 to 07:00 UTC (05:30-12:30 IST)
+// 2. 4H bias at 07:00: close and EMA20 above EMA50 -> longs only; below -> shorts only
+// 3. First 15m close outside the range before 16:00 UTC: with the bias -> enter; against -> no trade today
+// 4. Stop at the range midpoint, target 2R, close everything at 16:00 UTC (21:30 IST)
+// Full write-up and backtest: https://github.com/Akinchan-Jain-7/XAUUSD_AsianRangeBreakoutStrategy
 strategy("Gold Asian Range Breakout + 4H Bias", shorttitle="XAU ARB", overlay=true,
      initial_capital=10000, currency=currency.USD,
      commission_type=strategy.commission.cash_per_contract, commission_value=0.175,
