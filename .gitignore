@@ -1,0 +1,7 @@
+# broker price data: export your own (see docs/DEEP_DIVE.md)
+data/*.csv
+!data/tradingview_trades_*.csv
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/

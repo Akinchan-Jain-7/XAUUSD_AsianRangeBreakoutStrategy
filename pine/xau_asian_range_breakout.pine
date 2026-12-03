@@ -1,0 +1,89 @@
+//@version=6
+strategy("Gold Asian Range Breakout + 4H Bias", shorttitle="XAU ARB", overlay=true,
+     initial_capital=10000, currency=currency.USD,
+     commission_type=strategy.commission.cash_per_contract, commission_value=0.175,
+     pyramiding=0, calc_on_every_tick=false, margin_long=1, margin_short=1)
+
+// ───── Inputs ─────
+asiaSess  = input.session("0000-0700", "Asian range session (UTC)")
+tradeSess = input.session("0700-1600", "Trading window (UTC)")
+rr        = input.float(2.0, "Reward : Risk", step=0.25)
+riskPct   = input.float(1.0, "Risk per trade (% of equity)", step=0.25)
+useBias   = input.bool(true, "Require 4H trend bias")
+fastLen   = input.int(20, "4H fast EMA")
+slowLen   = input.int(50, "4H slow EMA")
+minRisk   = input.float(0.5, "Skip if stop distance below ($)")
+exitHour  = input.int(16, "Force-close hour (UTC, = trading window end)", minval=1, maxval=24)
+
+// ───── 4H bias (completed 4H candles only, no repaint) ─────
+[c4, f4, s4] = request.security(syminfo.tickerid, "240",
+     [close[1], ta.ema(close, fastLen)[1], ta.ema(close, slowLen)[1]],
+     lookahead=barmerge.lookahead_on)
+bias = c4 > s4 and f4 > s4 ? 1 : c4 < s4 and f4 < s4 ? -1 : 0
+
+// ───── Sessions ─────
+inAsia  = not na(time(timeframe.period, asiaSess, "UTC"))
+inTrade = not na(time(timeframe.period, tradeSess, "UTC"))
+asiaStart  = inAsia and not inAsia[1]
+tradeStart = inTrade and not inTrade[1]
+// last bar of the window = the bar whose close reaches the window end (16:00 UTC by default)
+lastTradeBar = inTrade and (hour(time_close, "UTC") * 60 + minute(time_close, "UTC")) >= exitHour * 60
+
+// ───── Asian range ─────
+var float ah = na
+var float al = na
+if asiaStart
+    ah := high
+    al := low
+else if inAsia
+    ah := math.max(ah, high)
+    al := math.min(al, low)
+mid = (ah + al) / 2
+
+// ───── Daily state ─────
+var int  dayBias = 0
+var bool done    = true
+if tradeStart
+    dayBias := useBias ? bias : 0
+    done    := useBias and dayBias == 0
+    if na(ah) or na(al)
+        done := true
+
+// ───── Entries ─────
+flat = strategy.position_size == 0
+if inTrade and not done and flat and not lastTradeBar
+    dir = close > ah ? 1 : close < al ? -1 : 0
+    if dir != 0
+        if useBias and dir != dayBias
+            done := true
+        else
+            risk = math.abs(close - mid)
+            if risk <= minRisk
+                done := true
+            else
+                qty = math.round(strategy.equity * riskPct / 100 / (risk * syminfo.pointvalue), 2)
+                if dir == 1
+                    strategy.entry("Long", strategy.long, qty=qty)
+                    strategy.exit("XL", "Long", stop=mid, limit=close + rr * risk)
+                else
+                    strategy.entry("Short", strategy.short, qty=qty)
+                    strategy.exit("XS", "Short", stop=mid, limit=close - rr * risk)
+                done := true
+
+// Re-anchor target to the actual fill price once in a trade
+if strategy.position_size > 0
+    avg = strategy.position_avg_price
+    strategy.exit("XL", "Long", stop=mid, limit=avg + rr * math.abs(avg - mid))
+if strategy.position_size < 0
+    avg = strategy.position_avg_price
+    strategy.exit("XS", "Short", stop=mid, limit=avg - rr * math.abs(avg - mid))
+
+// Flat at end of trading window
+if lastTradeBar and strategy.position_size != 0
+    strategy.close_all(comment="Session end", immediately=true)
+
+// ───── Visuals ─────
+plot(inAsia or inTrade ? ah : na, "Asian high",  color.new(color.teal, 0), 1, plot.style_linebr)
+plot(inAsia or inTrade ? al : na, "Asian low",   color.new(color.orange, 0), 1, plot.style_linebr)
+plot(inTrade ? mid : na, "Range mid (stop)",  color.new(color.gray, 40), 1, plot.style_linebr)
+bgcolor(inTrade and dayBias == 1 ?  color.new(color.green, 92) : inTrade and dayBias == -1 ?  color.new(color.red, 92) : na)
